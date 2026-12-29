@@ -17,3 +17,18 @@ export function todayIn(timezone, now = new Date()) {
     day: '2-digit',
   }).format(now);
 }
+
+export function monthToDateRange(date) {
+  return { startDate: `${date.slice(0, 7)}-01`, endDate: date };
+}
+
+export function previousMonthRange(date) {
+  const [year, month] = date.split('-').map(Number);
+  const toText = (d) => d.toISOString().slice(0, 10);
+  return {
+    // JavaScript months start at 0, so "month - 2" is the previous month.
+    startDate: toText(new Date(Date.UTC(year, month - 2, 1))),
+    // Day 0 of a month is the last day of the month before it.
+    endDate: toText(new Date(Date.UTC(year, month - 1, 0))),
+  };
+}
