@@ -24,3 +24,10 @@ export async function createUser(overrides = {}) {
   if (res.status !== 201) throw new Error(`Could not create user: ${res.text}`);
   return res.body;
 }
+
+// Sends a request as the given user, e.g. as(user).post('/readings', {...}).
+export function as({ token }) {
+  const send = (method) => (path, body) =>
+    request(createApp())[method](path).set('Authorization', `Bearer ${token}`).send(body);
+  return { get: send('get'), post: send('post'), put: send('put'), delete: send('delete') };
+}
