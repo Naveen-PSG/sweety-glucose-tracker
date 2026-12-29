@@ -1,0 +1,49 @@
+import { Navigate, NavLink, Route, Routes } from 'react-router-dom';
+import { useAuth } from './AuthContext.jsx';
+import Login from './pages/Login.jsx';
+import Readings from './pages/Readings.jsx';
+import Register from './pages/Register.jsx';
+import Reports from './pages/Reports.jsx';
+
+function Header() {
+  const { user, logout } = useAuth();
+  return (
+    <header>
+      <strong className="brand">Sweety</strong>
+      {user && (
+        <nav>
+          <NavLink to="/readings">Readings</NavLink>
+          <NavLink to="/reports">Reports</NavLink>
+          <span className="user">{user.name}</span>
+          <button className="secondary" onClick={logout}>
+            Log out
+          </button>
+        </nav>
+      )}
+    </header>
+  );
+}
+
+export default function App() {
+  const { user } = useAuth();
+  return (
+    <>
+      <Header />
+      <main>
+        {user ? (
+          <Routes>
+            <Route path="/readings" element={<Readings />} />
+            <Route path="/reports" element={<Reports />} />
+            <Route path="*" element={<Navigate to="/readings" replace />} />
+          </Routes>
+        ) : (
+          <Routes>
+            <Route path="/login" element={<Login />} />
+            <Route path="/register" element={<Register />} />
+            <Route path="*" element={<Navigate to="/login" replace />} />
+          </Routes>
+        )}
+      </main>
+    </>
+  );
+}
