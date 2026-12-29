@@ -31,7 +31,9 @@ function sampleReadings(dates) {
     Object.entries(TYPICAL_VALUES).forEach(([slot, typical], slotIndex) => {
       // Miss a reading now and then, but always keep the morning one.
       const missed = slotIndex > 0 && (dayIndex + slotIndex) % 6 === 0;
-      if (missed) return;
+      // Leave dinner free today, so a new reading can be added in the demo.
+      const keepFree = date === dates.at(-1) && slot === 'after_dinner';
+      if (missed || keepFree) return;
       // Move the value up or down by at most 20, in a repeatable pattern.
       const change = ((dayIndex * 7 + slotIndex * 11) % 41) - 20;
       readings.push({ date, slot, value: typical + change });

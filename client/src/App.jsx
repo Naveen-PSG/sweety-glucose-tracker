@@ -31,7 +31,8 @@ export default function App() {
       <Header />
       <main>
         {user ? (
-          <Routes>
+          // The key reloads the page's data if the user changes.
+          <Routes key={user.id}>
             <Route path="/readings" element={<Readings />} />
             <Route path="/reports" element={<Reports />} />
             <Route path="*" element={<Navigate to="/readings" replace />} />

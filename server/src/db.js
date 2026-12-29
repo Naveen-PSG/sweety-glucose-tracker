@@ -8,6 +8,10 @@ pg.types.setTypeParser(DATE_TYPE, (value) => value);
 
 export const pool = new pg.Pool({ connectionString: config.databaseUrl });
 
+// Without this, losing an idle connection would stop the whole server.
+// The pool opens a new connection for the next query.
+pool.on('error', (err) => console.error('Lost a database connection:', err.message));
+
 export function query(text, params) {
   return pool.query(text, params);
 }

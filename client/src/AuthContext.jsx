@@ -19,6 +19,14 @@ export function AuthProvider({ children }) {
     return () => window.removeEventListener(SESSION_EXPIRED, handleExpired);
   }, []);
 
+  // Another tab may log out or log in as someone else. Follow it, so this tab
+  // never shows one user while saving readings for another.
+  useEffect(() => {
+    const syncUser = () => setUser(loadSession()?.user ?? null);
+    window.addEventListener('storage', syncUser);
+    return () => window.removeEventListener('storage', syncUser);
+  }, []);
+
   function startSession(session) {
     saveSession(session);
     setUser(session.user);

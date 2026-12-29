@@ -6,9 +6,12 @@ import { HttpError } from '../errors.js';
 
 const UNIQUE_VIOLATION = '23505';
 const BCRYPT_COST = 10;
+const MAX_EMAIL_LENGTH = 254;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-const cleanText = (value) => (typeof value === 'string' ? value.trim() : '');
+// PostgreSQL text cannot contain the null character, so remove it.
+const cleanText = (value) =>
+  typeof value === 'string' ? value.replaceAll('\u0000', '').trim() : '';
 const cleanEmail = (value) => cleanText(value).toLowerCase();
 
 function validateRegistration(body = {}) {
@@ -17,7 +20,7 @@ function validateRegistration(body = {}) {
   const password = typeof body.password === 'string' ? body.password : '';
 
   if (!name) throw new HttpError(400, 'Please enter your name.', 'name');
-  if (!EMAIL_PATTERN.test(email)) {
+  if (email.length > MAX_EMAIL_LENGTH || !EMAIL_PATTERN.test(email)) {
     throw new HttpError(400, 'Please enter a valid email address.', 'email');
   }
   if (password.length < 8) {

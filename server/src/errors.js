@@ -18,6 +18,13 @@ export function errorHandler(err, req, res, next) {
     return res.status(400).json({ error: { message: 'Request body is not valid JSON.' } });
   }
 
+  // Express's own errors for bad requests, such as a body that is too large.
+  if (err.status >= 400 && err.status < 500) {
+    return res
+      .status(err.status)
+      .json({ error: { message: 'The request could not be processed.' } });
+  }
+
   console.error(err);
   res.status(500).json({ error: { message: 'Something went wrong. Please try again.' } });
 }

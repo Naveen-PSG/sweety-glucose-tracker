@@ -87,6 +87,9 @@ npm run dev
 
 Open http://localhost:5173.
 
+The server uses port 4000. If you change `PORT` in `server/.env`, change the
+address in `client/vite.config.js` too.
+
 ## 4. Run the tests
 
 ```bash

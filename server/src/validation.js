@@ -43,7 +43,7 @@ export function validateReading({ date, slot, value } = {}, today) {
   if (date > today) {
     throw new HttpError(400, 'Date cannot be in the future.', 'date');
   }
-  if (!Object.hasOwn(SLOTS, slot)) {
+  if (typeof slot !== 'string' || !Object.hasOwn(SLOTS, slot)) {
     throw new HttpError(400, 'Please choose a time slot.', 'slot');
   }
   return { date, slot, value: validateValue(value) };
