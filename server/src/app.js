@@ -1,0 +1,13 @@
+import express from 'express';
+import { errorHandler, HttpError } from './errors.js';
+
+export function createApp() {
+  const app = express();
+  app.use(express.json());
+
+  app.get('/health', (req, res) => res.json({ status: 'ok' }));
+
+  app.use((req, res, next) => next(new HttpError(404, 'Not found.')));
+  app.use(errorHandler);
+  return app;
+}
