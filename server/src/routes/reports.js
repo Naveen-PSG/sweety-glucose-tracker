@@ -25,7 +25,7 @@ reportsRouter.use(requireAuth);
 reportsRouter.get('/daily', async (req, res) => {
   const date = validateDate(req.query.date);
   const report = await buildReport(req.userId, { startDate: date, endDate: date });
-  const readings = await findReadings(req.userId, date, date);
+  const readings = await findReadings(req.userId, { from: date, to: date });
   res.json({ ...report, readings });
 });
 

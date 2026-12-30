@@ -4,7 +4,7 @@ import { config } from '../config.js';
 import { todayIn } from '../dates.js';
 import { query } from '../db.js';
 import { HttpError } from '../errors.js';
-import { SLOTS, validateDate, validateReading } from '../validation.js';
+import { SLOTS, validateDate, validatePaging, validateReading } from '../validation.js';
 
 const MAX_READINGS_PER_DAY = 4;
 const MAX_ID = 2147483647; // largest PostgreSQL INTEGER
@@ -24,17 +24,29 @@ function parseId(text) {
   return id;
 }
 
-// Returns the user's readings between two dates, newest day first.
-export async function findReadings(userId, startDate = null, endDate = null) {
+const IN_RANGE = `user_id = $1
+  AND ($2::date IS NULL OR reading_date >= $2)
+  AND ($3::date IS NULL OR reading_date <= $3)`;
+
+// Returns the user's readings, newest day first. The dates are optional, and
+// so are limit and offset: in PostgreSQL, LIMIT NULL means no limit.
+export async function findReadings(userId, { from, to, limit, offset } = {}) {
   const { rows } = await query(
     `SELECT ${COLUMNS} FROM readings
-     WHERE user_id = $1
-       AND ($2::date IS NULL OR reading_date >= $2)
-       AND ($3::date IS NULL OR reading_date <= $3)
-     ORDER BY reading_date DESC, array_position($4::text[], slot)`,
-    [userId, startDate, endDate, Object.keys(SLOTS)],
+     WHERE ${IN_RANGE}
+     ORDER BY reading_date DESC, array_position($4::text[], slot)
+     LIMIT $5 OFFSET $6`,
+    [userId, from, to, Object.keys(SLOTS), limit, offset],
   );
   return rows;
+}
+
+async function countReadings(userId, { from, to }) {
+  const { rows } = await query(
+    `SELECT COUNT(*)::int AS total FROM readings WHERE ${IN_RANGE}`,
+    [userId, from, to],
+  );
+  return rows[0].total;
 }
 
 // When editing, ignoreId is the reading being edited, so it does not clash with itself.
@@ -68,10 +80,25 @@ async function saveReading(slot, sql, params) {
 export const readingsRouter = Router();
 readingsRouter.use(requireAuth);
 
+// Filters: ?date= for one day, or ?from= and ?to= for a range.
+// The list is split into pages only when ?page= or ?limit= is given.
 readingsRouter.get('/', async (req, res) => {
-  const { date } = req.query;
-  if (date !== undefined) validateDate(date);
-  res.json({ readings: await findReadings(req.userId, date, date) });
+  const { date, from = date, to = date, page, limit } = req.query;
+  for (const value of [date, from, to]) {
+    if (value !== undefined) validateDate(value);
+  }
+
+  if (page === undefined && limit === undefined) {
+    return res.json({ readings: await findReadings(req.userId, { from, to }) });
+  }
+
+  const paging = validatePaging({ page, limit });
+  const offset = (paging.page - 1) * paging.limit;
+  const [readings, total] = await Promise.all([
+    findReadings(req.userId, { from, to, limit: paging.limit, offset }),
+    countReadings(req.userId, { from, to }),
+  ]);
+  res.json({ readings, ...paging, total });
 });
 
 readingsRouter.post('/', async (req, res) => {

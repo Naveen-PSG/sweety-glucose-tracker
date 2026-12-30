@@ -1,5 +1,6 @@
 import { Navigate, NavLink, Route, Routes } from 'react-router-dom';
 import { useAuth } from './AuthContext.jsx';
+import History from './pages/History.jsx';
 import Login from './pages/Login.jsx';
 import Readings from './pages/Readings.jsx';
 import Register from './pages/Register.jsx';
@@ -13,6 +14,7 @@ function Header() {
       {user && (
         <nav>
           <NavLink to="/readings">Readings</NavLink>
+          <NavLink to="/history">History</NavLink>
           <NavLink to="/reports">Reports</NavLink>
           <span className="user">{user.name}</span>
           <button className="secondary" onClick={logout}>
@@ -34,6 +36,7 @@ export default function App() {
           // The key reloads the page's data if the user changes.
           <Routes key={user.id}>
             <Route path="/readings" element={<Readings />} />
+            <Route path="/history" element={<History />} />
             <Route path="/reports" element={<Reports />} />
             <Route path="*" element={<Navigate to="/readings" replace />} />
           </Routes>

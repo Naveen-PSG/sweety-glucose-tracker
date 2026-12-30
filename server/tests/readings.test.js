@@ -173,3 +173,67 @@ describe('privacy', () => {
     expect((await as(user).delete(`/readings/${id}`)).status).toBe(404);
   });
 });
+
+describe('pages and date ranges', () => {
+  beforeEach(async () => {
+    await fillDay('2026-10-13');
+    await add({ date: '2026-10-14' });
+    await add({ date: '2026-10-15' });
+  });
+
+  const datesFrom = (res) => res.body.readings.map((r) => r.date);
+
+  test('returns one page with the total', async () => {
+    const res = await as(user).get('/readings?page=1&limit=4');
+    expect(res.body).toMatchObject({ page: 1, limit: 4, total: 6 });
+    expect(datesFrom(res)).toEqual(['2026-10-15', '2026-10-14', '2026-10-13', '2026-10-13']);
+  });
+
+  test('page 2 continues where page 1 ended', async () => {
+    const first = await as(user).get('/readings?page=1&limit=4');
+    const second = await as(user).get('/readings?page=2&limit=4');
+    const all = await as(user).get('/readings');
+    expect(second.body.readings).toHaveLength(2);
+    expect([...first.body.readings, ...second.body.readings]).toEqual(all.body.readings);
+  });
+
+  test('uses page 1 and limit 20 when only one of them is given', async () => {
+    expect((await as(user).get('/readings?page=1')).body).toMatchObject({ page: 1, limit: 20 });
+    expect((await as(user).get('/readings?limit=5')).body).toMatchObject({ page: 1, limit: 5 });
+  });
+
+  test('a page past the end is empty', async () => {
+    const res = await as(user).get('/readings?page=9&limit=4');
+    expect(res.body).toEqual({ readings: [], page: 9, limit: 4, total: 6 });
+  });
+
+  test("the total does not count other users' readings", async () => {
+    const other = await createUser();
+    const res = await as(other).get('/readings?page=1');
+    expect(res.body.total).toBe(0);
+  });
+
+  test.each([
+    ['page=0', 'Page must be a whole number from 1.'],
+    ['page=abc', 'Page must be a whole number from 1.'],
+    ['page=99999999999999999999', 'Page must be a whole number from 1.'],
+    ['limit=0', 'Limit must be between 1 and 100.'],
+    ['limit=101', 'Limit must be between 1 and 100.'],
+    ['limit=2.5', 'Limit must be between 1 and 100.'],
+  ])('rejects ?%s', async (search, message) => {
+    const res = await as(user).get(`/readings?${search}`);
+    expect(res.status).toBe(400);
+    expect(res.body.error.message).toBe(message);
+  });
+
+  test('filters by a date range, including both ends', async () => {
+    const res = await as(user).get('/readings?from=2026-10-14&to=2026-10-15');
+    expect(datesFrom(res)).toEqual(['2026-10-15', '2026-10-14']);
+  });
+
+  test('rejects an impossible date in the range', async () => {
+    const res = await as(user).get('/readings?from=2026-02-30');
+    expect(res.status).toBe(400);
+    expect(res.body.error.message).toBe('Please enter a valid date.');
+  });
+});

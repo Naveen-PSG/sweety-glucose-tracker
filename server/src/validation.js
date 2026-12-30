@@ -10,12 +10,25 @@ export const SLOTS = {
 
 const MIN_VALUE = 40;
 const MAX_VALUE = 600;
+const MAX_PAGE_SIZE = 100;
 
 export function validateDate(date) {
   if (!isValidDate(date)) {
     throw new HttpError(400, 'Please enter a valid date.', 'date');
   }
   return date;
+}
+
+// Reads ?page= and ?limit= from the URL, where every value is text.
+export function validatePaging({ page = '1', limit = '20' }) {
+  // At most 6 digits, so the page number stays within what PostgreSQL accepts.
+  if (!/^[1-9]\d{0,5}$/.test(page)) {
+    throw new HttpError(400, 'Page must be a whole number from 1.', 'page');
+  }
+  if (!/^[1-9]\d{0,2}$/.test(limit) || Number(limit) > MAX_PAGE_SIZE) {
+    throw new HttpError(400, `Limit must be between 1 and ${MAX_PAGE_SIZE}.`, 'limit');
+  }
+  return { page: Number(page), limit: Number(limit) };
 }
 
 function validateValue(value) {
