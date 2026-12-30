@@ -3,6 +3,8 @@ import { defineConfig } from 'vite';
 
 export default defineConfig({
   plugins: [react()],
+  // Settings for the frontend tests. jsdom acts as the browser.
+  test: { environment: 'jsdom' },
   server: {
     // The app calls /api/readings and Vite sends it to the server as /readings.
     proxy: {
