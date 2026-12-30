@@ -1,5 +1,5 @@
 import { lazy, Suspense, useState } from 'react';
-import Field from '../components/Field.jsx';
+import PageHeader from '../components/PageHeader.jsx';
 import ReportCard from '../components/ReportCard.jsx';
 import { today } from '../dates.js';
 
@@ -11,21 +11,14 @@ export default function Reports() {
 
   return (
     <>
-      <h1>Reports</h1>
-      <div className="date-picker">
-        <Field
-          label="Date"
-          type="date"
-          value={date}
-          onChange={(e) => setDate(e.target.value)}
-        />
-      </div>
+      <PageHeader title="Reports" date={date} onDateChange={setDate} />
       {date ? (
         <>
-          <p className="muted">Glucose values are in mg/dl.</p>
           <ReportCard title="Daily" path={`/reports/daily?date=${date}`} />
-          <ReportCard title="Month to date" path={`/reports/month-to-date?date=${date}`} />
-          <ReportCard title="Monthly (previous month)" path={`/reports/monthly?date=${date}`} />
+          <div className="report-pair">
+            <ReportCard title="Month to date" path={`/reports/month-to-date?date=${date}`} />
+            <ReportCard title="Monthly (previous month)" path={`/reports/monthly?date=${date}`} />
+          </div>
           <Suspense fallback={<p className="muted">Loading charts…</p>}>
             <MonthCharts date={date} />
           </Suspense>

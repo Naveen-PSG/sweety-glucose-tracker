@@ -10,6 +10,7 @@ import {
 import { SLOT_LABELS } from '../constants.js';
 import { formatDate, formatRange } from '../dates.js';
 import { useApi } from '../useApi.js';
+import { SlotIcon } from './Icons.jsx';
 
 // Gives one item for every day from the 1st to the selected date, such as
 // { day: 3, date: '2026-10-03', after_lunch: 140 }. A slot with no reading is
@@ -39,7 +40,9 @@ function SlotChart({ slot, days, scale }) {
   const label = SLOT_LABELS[slot];
   return (
     <figure>
-      <figcaption>{label}</figcaption>
+      <figcaption>
+        <SlotIcon slot={slot} /> {label}
+      </figcaption>
       <ResponsiveContainer width="100%" height={180}>
         <LineChart data={days} margin={{ top: 8, right: 12, bottom: 0, left: 0 }}>
           <CartesianGrid vertical={false} stroke="#e4e9ed" />
@@ -93,7 +96,7 @@ export default function MonthCharts({ date }) {
       </p>
       {error && <p className="error" role="alert">{error.message}</p>}
       {!data && !error && <p className="muted">Loading…</p>}
-      {data && readings.length === 0 && <p>No readings in this period yet.</p>}
+      {data && readings.length === 0 && <p className="empty">No readings in this period yet.</p>}
       {readings.length > 0 && (
         <div className="charts">
           {Object.keys(SLOT_LABELS).map((slot) => (

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { SlotIcon } from '../components/Icons.jsx';
 import { SLOT_LABELS } from '../constants.js';
 import { formatDate } from '../dates.js';
 import { useApi } from '../useApi.js';
@@ -17,7 +18,7 @@ export default function History() {
       <section className="card">
         {error && <p className="error" role="alert">{error.message}</p>}
         {!data && !error && <p className="muted">Loading…</p>}
-        {data?.total === 0 && <p>You have not added any readings yet.</p>}
+        {data?.total === 0 && <p className="empty">You have not added any readings yet.</p>}
         {data?.total > 0 && (
           <table>
             <thead>
@@ -31,8 +32,14 @@ export default function History() {
               {data.readings.map((reading) => (
                 <tr key={reading.id}>
                   <td>{formatDate(reading.date)}</td>
-                  <td>{SLOT_LABELS[reading.slot]}</td>
-                  <td className="number">{reading.value}</td>
+                  <td>
+                    <span className="slot-cell">
+                      <SlotIcon slot={reading.slot} /> {SLOT_LABELS[reading.slot]}
+                    </span>
+                  </td>
+                  <td className="number">
+                    <strong>{reading.value}</strong>
+                  </td>
                 </tr>
               ))}
             </tbody>
