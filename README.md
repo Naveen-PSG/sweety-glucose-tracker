@@ -4,8 +4,10 @@ Sweety is a small web app where a diabetes patient records up to 4 blood glucose
 readings a day and views daily and monthly reports.
 
 - **Server:** Node.js, Express, PostgreSQL (plain SQL with `pg`), bcrypt, JWT
-- **Client:** React with Vite
-- **Tests:** Vitest and Supertest
+- **Client:** React with Vite, Recharts for the charts
+- **Tests:** Vitest, with Supertest for the API and React Testing Library for the form
+
+Bonus tasks included: pagination, monthly charts and frontend tests.
 
 ## Screenshots
 
@@ -16,6 +18,10 @@ readings a day and views daily and monthly reports.
 | Log in | Validation error |
 |---|---|
 | ![Login page](docs/screenshots/login.png) | ![Validation error](docs/screenshots/validation-error.png) |
+
+| History, 20 readings per page |
+|---|
+| ![History page](docs/screenshots/history.png) |
 
 ## What you need
 
@@ -92,12 +98,19 @@ address in `client/vite.config.js` too.
 
 ## 4. Run the tests
 
+The server tests need the test database. The client tests need no database.
+
 ```bash
 cd server
 npm test
 ```
 
-The tests use `TEST_DATABASE_URL` and delete everything in that database. They
+```bash
+cd client
+npm test
+```
+
+The server tests use `TEST_DATABASE_URL` and delete everything in that database. They
 refuse to run if it is the same as `DATABASE_URL`.
 
 ## API
@@ -109,13 +122,20 @@ header. Dates use the format `YYYY-MM-DD`.
 |---|---|---|
 | POST | `/auth/register` | Create an account and get a token |
 | POST | `/auth/login` | Log in and get a token |
-| GET | `/readings` | List your readings, or one day with `?date=` |
+| GET | `/readings` | List your readings, newest first (see the options below) |
 | POST | `/readings` | Add a reading: `{ date, slot, value }` |
 | PUT | `/readings/:id` | Edit a reading |
 | DELETE | `/readings/:id` | Delete a reading |
 | GET | `/reports/daily?date=` | The selected date, with its readings |
 | GET | `/reports/month-to-date?date=` | 1st of the month to the selected date |
 | GET | `/reports/monthly?date=` | The whole previous month |
+
+Options for `GET /readings`, which can be combined:
+
+- `?date=` for one day, or `?from=` and `?to=` for a range
+- `?page=1&limit=20` for one page. The reply then also has `page`, `limit` and
+  `total`. The limit can be from 1 to 100. Without `page` or `limit`, all matching
+  readings are returned.
 
 The slots are `morning_fasting`, `after_breakfast`, `after_lunch` and
 `after_dinner`. Errors look like this, where `field` is optional:
@@ -133,7 +153,8 @@ server/src/dates.js        date checks and report date ranges
 server/src/schema.sql      database tables
 server/tests/              API and unit tests
 client/src/pages/          one file per page
-client/src/components/     form, list and report card
+client/src/components/     form, list, report card and charts
+client/tests/              reading form tests
 ```
 
 ## Notes
@@ -152,11 +173,12 @@ client/src/components/     form, list and report card
   slot covers two requests arriving at the same moment.
 - **Another user's reading returns 404**, so the API does not reveal that it exists.
 - Passwords need at least 8 characters.
+- **The monthly chart is split by time slot**, all on the same scale. The slots after
+  meals have similar values, so four lines on one chart would be hard to read.
 
 ### What I would improve with more time
 
-- Pagination for the readings list and a line chart of the month
-- Frontend tests with React Testing Library
+- Frontend tests for the other pages
 - Keep the login token in an httpOnly cookie instead of `localStorage`
 - Limit repeated login attempts, and add a password reset
 - A timezone setting for each user
